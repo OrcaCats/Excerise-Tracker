@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<title>Training Console</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Training Console","short_name":"Training","start_url":".","display":"standalone","background_color":"#0a0612","theme_color":"#0a0612","icons":[{"src":"data:image/svg%2bxml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%2296%22 fill=%22%230a0612%22/%3E%3Cpath d=%22M120 300 L120 212 M120 256 L200 256 M200 212 L200 300 M312 212 L312 300 M312 256 L392 256 M392 212 L392 300%22 stroke=%22%232ff3ff%22 stroke-width=%2228%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3Ccircle cx=%22256%22 cy=%22256%22 r=%2236%22 fill=%22%23b14dff%22/%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml"}]}'>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230a0612'/%3E%3Cpath d='M120 300 L120 212 M120 256 L200 256 M200 212 L200 300 M312 212 L312 300 M312 256 L392 256 M392 212 L392 300' stroke='%232ff3ff' stroke-width='28' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%23b14dff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0612; --panel: #140d22; --panel-2: #1c1230; --line: #2e1f4d;
+    --cyan: #2ff3ff; --purple: #b14dff; --magenta: #ff4dd2; --text: #e8e0ff;
+    --dim: #8a7bb0; --good: #3affa3; --warn: #ffb84d;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --sans: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body { background-image: radial-gradient(circle at 12% 0%, rgba(177,77,255,0.13), transparent 45%), radial-gradient(circle at 92% 18%, rgba(47,243,255,0.10), transparent 42%);
+    color: var(--text); font-family: var(--sans); line-height: 1.5;
+    padding: calc(18px + env(safe-area-inset-top)) 12px calc(70px + env(safe-area-inset-bottom)); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  header.top { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: linear-gradient(135deg, var(--panel), var(--panel-2)); position: relative; overflow: hidden; margin-bottom: 16px; }
+  .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+  h1 { font-size: 25px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  .streakbar { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 90px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(0,0,0,0.25); }
+  .stat .label { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
+  .stat .val { font-size: 23px; font-weight: 800; font-family: var(--mono); margin-top: 2px; }
+  .stat .val.cyan { color: var(--cyan); } .stat .val.good { color: var(--good); } .stat .val.purple { color: var(--purple); } .stat .val.warn { color: var(--warn); }
+
+  .pbar-wrap { margin-top: 14px; }
+  .pbar-row { display:flex; align-items:center; justify-content:space-between; margin-bottom: 4px; }
+  .pbar-row .pl { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
+  .pbar-row .pv { font-family: var(--mono); font-size: 11px; color: var(--text); }
+  .pbar { height: 9px; border-radius: 999px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); overflow: hidden; margin-bottom: 12px; }
+  .pbar > span { display:block; height:100%; border-radius: 999px; transition: width 0.4s ease; }
+  .pbar.daily > span { background: linear-gradient(90deg, var(--cyan), var(--purple)); }
+  .pbar.weekly > span { background: linear-gradient(90deg, var(--purple), var(--magenta)); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; padding: 8px 14px; border-radius: 9px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--dim); transition: all 0.12s; }
+  .tab.active { border-color: var(--cyan); color: var(--cyan); background: rgba(47,243,255,0.08); }
+  section.card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 12px; font-family: var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--purple); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .tag { color: var(--cyan); }
+  .card .note { color: var(--dim); font-size: 12px; margin-bottom: 12px; }
+  .floor { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(47,243,255,0.15) inset; }
+  .floor h2 { color: var(--cyan); }
+  .daypicker { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .daybtn { font-family: var(--mono); font-size: 11px; padding: 7px 11px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); transition: all 0.12s; }
+  .daybtn.active { border-color: var(--purple); color: var(--text); background: rgba(177,77,255,0.14); }
+  .daybtn.today { box-shadow: 0 0 0 1px var(--cyan) inset; }
+  .tdot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-left:5px; vertical-align: middle; }
+  .dot-core { background: var(--cyan); } .dot-bonus { background: var(--warn); } .dot-rest { background: var(--dim); }
+  .dayhead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+  .dayhead .title { font-size: 17px; font-weight: 800; }
+  .dayhead .time { font-family: var(--mono); font-size: 12px; color: var(--cyan); margin-left: auto; }
+  .tierpill { font-family: var(--mono); font-size: 9px; padding: 2px 8px; border-radius: 999px; letter-spacing: 1px; }
+  .tier-core { background: rgba(47,243,255,0.15); color: var(--cyan); }
+  .tier-bonus { background: rgba(255,184,77,0.15); color: var(--warn); }
+  .tier-rest { background: rgba(138,123,176,0.15); color: var(--dim); }
+  .dayguide { color: var(--dim); font-size: 12px; margin: 6px 0 14px; }
+  .ex-row { border: 1px solid var(--line); border-radius: 11px; margin-bottom: 9px; overflow: hidden; background: var(--panel-2); }
+  .ex-top { display: flex; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; user-select: none; }
+  .ex-top:hover { background: rgba(255,255,255,0.02); }
+  .ex-box { width: 21px; height: 21px; border-radius: 6px; border: 1.5px solid var(--dim); flex-shrink: 0; display: grid; place-items: center; font-size: 13px; color: var(--bg); font-weight: 900; transition: all 0.12s; }
+  .ex-row.done .ex-box { background: var(--good); border-color: var(--good); }
+  .ex-name { font-weight: 700; font-size: 14px; }
+  .ex-row.done .ex-name { color: var(--dim); text-decoration: line-through; }
+  .ex-scheme { font-family: var(--mono); font-size: 11px; color: var(--cyan); margin-left: auto; white-space: nowrap; }
+  .ss-band { background: rgba(177,77,255,0.10); border-left: 2px solid var(--purple); }
+  .ss-label { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--purple); padding: 4px 12px 0; }
+  .ex-detail { padding: 0 12px 11px 43px; font-size: 12px; color: var(--dim); }
+  .ex-detail .cue { color: var(--text); }
+  .ex-detail .rest { font-family: var(--mono); color: var(--warn); }
+  .logline { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .logline label { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+  input.lf { width: 56px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-family: var(--mono); font-size: 13px; border-radius: 6px; padding: 5px 6px; text-align: center; }
+  input.lf:focus { outline: none; border-color: var(--cyan); }
+  .prevchip { font-family: var(--mono); font-size: 10px; color: var(--purple); }
+  .prevchip.beat { color: var(--good); }
+  .actionbar { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  .btn { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; padding: 8px 14px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); transition: all 0.12s; }
+  .btn.primary { border-color: var(--cyan); color: var(--cyan); }
+  .btn.primary:hover { background: rgba(47,243,255,0.1); }
+  .btn:hover { border-color: var(--purple); color: var(--text); }
+  .check-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; user-select: none; transition: all 0.12s; }
+  .check-row:hover { background: rgba(255,255,255,0.025); }
+  .check-row.done { border-color: rgba(58,255,163,0.3); background: rgba(58,255,163,0.06); }
+  .box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--dim); flex-shrink: 0; display: grid; place-items: center; font-size: 13px; color: var(--bg); font-weight: 900; transition: all 0.12s; }
+  .check-row.done .box { background: var(--good); border-color: var(--good); }
+  .check-row .ctext { font-size: 14px; }
+  .check-row.done .ctext { color: var(--dim); text-decoration: line-through; }
+  .floortag { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 4px; padding: 1px 5px; margin-left: auto; }
+  .leadgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 540px) { .leadgrid { grid-template-columns: 1fr; } }
+  .lead { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel-2); }
+  .lead .label { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); display:flex; justify-content:space-between; align-items:center; }
+  .lead .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .lead input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-family: var(--mono); font-size: 16px; border-radius: 6px; padding: 6px 8px; }
+  .lead input:focus { outline: none; border-color: var(--cyan); }
+  .lead .unit { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .watchtag { font-family: var(--mono); font-size: 8px; color: var(--magenta); border: 1px solid var(--magenta); border-radius: 4px; padding: 1px 5px; }
+  .photo-reminder { display: flex; align-items: center; gap: 12px; border: 1px dashed var(--purple); border-radius: 10px; padding: 12px 14px; background: rgba(177,77,255,0.05); font-size: 13px; }
+  .photo-reminder .big { font-family: var(--mono); font-size: 22px; font-weight: 800; color: var(--purple); }
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--dim); font-size: 11px; font-family: var(--mono); gap: 10px; flex-wrap: wrap; }
+  .reset { background: none; border: 1px solid var(--line); color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 6px 12px; border-radius: 7px; cursor: pointer; letter-spacing: 1px; }
+  .reset:hover { border-color: var(--magenta); color: var(--magenta); }
+  .runblock { border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: var(--panel-2); }
+  .runblock .big { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .savebadge { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--line); color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 6px 12px; border-radius: 999px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .savebadge.show { opacity: 1; }
+
+  /* calendar */
+  .cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .cal-nav { font-family: var(--mono); font-size: 16px; color: var(--dim); cursor: pointer; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); }
+  .cal-nav:hover { color: var(--text); border-color: var(--purple); }
+  .cal-month { font-family: var(--mono); font-size: 13px; letter-spacing: 1px; color: var(--text); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-dow { font-family: var(--mono); font-size: 9px; color: var(--dim); text-align:center; padding-bottom: 2px; }
+  .cal-cell { aspect-ratio: 1; border-radius: 8px; display:grid; place-items:center; font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); position: relative; }
+  .cal-cell.empty { border: none; background: transparent; }
+  .cal-cell.today { box-shadow: 0 0 0 1px var(--cyan) inset; color: var(--text); }
+  .cal-cell.lift { background: rgba(47,243,255,0.18); border-color: var(--cyan); color: var(--text); }
+  .cal-cell.run { background: rgba(177,77,255,0.22); border-color: var(--purple); color: var(--text); }
+  .cal-cell.both { background: linear-gradient(135deg, rgba(47,243,255,0.25), rgba(177,77,255,0.30)); border-color: var(--magenta); color: var(--text); }
+  .cal-legend { display:flex; gap:14px; margin-top:12px; flex-wrap:wrap; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .cal-legend span { display:flex; align-items:center; gap:5px; }
+  .cal-legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+  .loading { text-align: center; color: var(--dim); font-family: var(--mono); padding: 40px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="loading">loading...</div></div>
+<div class="savebadge" id="savebadge">saved</div>
+
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+(function(){
+  var h = React.createElement;
+  var useState = React.useState, useEffect = React.useEffect, useCallback = React.useCallback;
+  var KEY = "trainingConsole.v2";
+
+  var FLOOR = [
+    { id:"run", text:"Long run (Sat) done", floor:true },
+    { id:"kegel", text:"Kegels 3x10 (5s hold/release)", floor:true },
+    { id:"sleep", text:"8+ hours sleep", floor:false },
+    { id:"protein", text:"Protein hit (~130-160g)", floor:false }
+  ];
+  var DAYS = {
+    mon: { name:"MON", title:"Pull + Shoulders", tier:"core", time:"60 min", logs:true,
+      guide:"Two heavy compounds carry the size. Superset finisher gets delts done fast. Cut isolation rest first if running long, never compound rest.",
+      items:[
+        { id:"m_wu", name:"Warm-up", scheme:"8 min", rest:"", cue:"3-4 min light cardio, then 2 light ramp-up sets on pulldown. Groove it, don't fatigue.", log:false },
+        { id:"m_pd", name:"Lat pulldown", scheme:"4 x 6-8", rest:"2.5 min", cue:"Heavy. Widest grip you control. Your #1 width builder.", log:true },
+        { id:"m_pu", name:"Pull-ups / negatives", scheme:"3 x AMRAP", rest:"2 min", cue:"To near failure. Can't do bodyweight yet? 3x4-5 slow negatives (4-5s lower).", log:true },
+        { id:"m_row", name:"Seated cable row", scheme:"3 x 8-10", rest:"90 sec", cue:"Squeeze shoulder blades hard at the end of each rep.", log:true },
+        { id:"m_lat", name:"Lateral raises", scheme:"3 x 12-15", rest:"SS", cue:"Light and clean, no swinging. The top lever for shoulder width.", log:true, ss:"m1" },
+        { id:"m_face", name:"Face pulls", scheme:"3 x 15-20", rest:"60 sec", cue:"Straight into these after raises. Rear delts + posture.", log:true, ss:"m1" }
+      ]},
+    tue: { name:"TUE", title:"Optional swim / rest", tier:"rest", time:"~25 min", logs:false, swim:true,
+      guide:"Easy 20-30 min swim, recovery and shoulder mobility, good for the blood-flow goal. Bonus, drop freely.", items:[] },
+    wed: { name:"WED", title:"Push + Core", tier:"core", time:"60 min", logs:true,
+      guide:"Heavy press first, then dips, then the shoulder cap, then a core superset finisher.",
+      items:[
+        { id:"w_wu", name:"Warm-up", scheme:"8 min", rest:"", cue:"Light cardio, then 2 ramp-up sets on chest press.", log:false },
+        { id:"w_cp", name:"Chest press / pec deck", scheme:"4 x 6-8", rest:"2.5 min", cue:"Heavy. Controlled tempo, full range.", log:true },
+        { id:"w_dip", name:"Dips", scheme:"3 x AMRAP", rest:"2 min", cue:"Near failure. Lean forward for chest. Negatives (3x4-5 slow) if needed.", log:true },
+        { id:"w_ohp", name:"Overhead press", scheme:"3 x 8-10", rest:"90 sec", cue:"Front + side delts, the other half of the shoulder cap.", log:true },
+        { id:"w_kr", name:"Hanging knee raises", scheme:"3 x 12-15", rest:"SS", cue:"Controlled, no swinging. Direct ab loading.", log:true, ss:"w1" },
+        { id:"w_push", name:"Push-up burnout", scheme:"3 x to failure", rest:"60 sec", cue:"Straight into these after knee raises.", log:false, ss:"w1" }
+      ]},
+    thu: { name:"THU", title:"Rest", tier:"rest", time:"off", logs:false,
+      guide:"Full off day. Kegels only (tracked in the floor).", items:[] },
+    fri: { name:"FRI", title:"Full-body + Arms", tier:"bonus", time:"55 min", logs:true,
+      guide:"Lighter, faster, fully supersetted. First day to drop in a busy week. No guilt.",
+      items:[
+        { id:"f_wu", name:"Warm-up", scheme:"7 min", rest:"", cue:"Light cardio, 1-2 ramp-up sets.", log:false },
+        { id:"f_pd", name:"Lat pulldown", scheme:"3 x 8-10", rest:"SS", cue:"Moderate weight, move faster than heavy days.", log:true, ss:"f1" },
+        { id:"f_cp", name:"Chest press", scheme:"3 x 8-10", rest:"90 sec", cue:"Paired with pulldown. Rest after the pair.", log:true, ss:"f1" },
+        { id:"f_cur", name:"Bicep curls", scheme:"3 x 10-12", rest:"SS", cue:"Light, controlled, full range.", log:true, ss:"f2" },
+        { id:"f_tri", name:"Tricep pushdown", scheme:"3 x 10-12", rest:"60 sec", cue:"Paired with curls. Rest after the pair.", log:true, ss:"f2" },
+        { id:"f_plk", name:"Planks", scheme:"3 x 30-60s", rest:"45 sec", cue:"Brace hard, don't let hips sag.", log:false }
+      ]},
+    sat: { name:"SAT", title:"Long Run", tier:"core", time:"30-50 min", run:true, logs:false,
+      guide:"Hard requirement. The one thing that always happens, even when the week collapses.", items:[] },
+    sun: { name:"SUN", title:"Rest / easy swim", tier:"rest", time:"optional", logs:false, swim:true,
+      guide:"Full off, or a relaxed swim if you feel like moving. Bonus only.", items:[] }
+  };
+  var DAY_ORDER = ["mon","tue","wed","thu","fri","sat","sun"];
+  var TIER_LABEL = { core:"KEEP ALWAYS", bonus:"DROP FIRST", rest:"REST" };
+  // sessions that count toward the weekly training target (distinct trained days)
+  var WEEK_TARGET = 4; // Mon, Wed, Fri lifts + Sat run
+  var LEADS = [
+    { id:"pullup", label:"Max pull-ups", unit:"reps", watch:false },
+    { id:"dip", label:"Max dips", unit:"reps", watch:false },
+    { id:"rhr", label:"Resting HR", unit:"bpm", watch:true },
+    { id:"sleep", label:"Avg sleep", unit:"hrs", watch:true },
+    { id:"bw", label:"Bodyweight", unit:"kg", watch:false },
+    { id:"vo2", label:"VO2 / run pace", unit:"", watch:true }
+  ];
+
+  function todayKey(d){ d = d||new Date(); var m=("0"+(d.getMonth()+1)).slice(-2); var day=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+day; }
+  function jsDayToKey(){ var wd=new Date().getDay(); return ["sun","mon","tue","wed","thu","fri","sat"][wd]; }
+  // monday-start week id
+  function weekId(d){ d=d?new Date(d):new Date(); var day=(d.getDay()+6)%7; var monday=new Date(d); monday.setDate(d.getDate()-day); monday.setHours(0,0,0,0); return todayKey(monday); }
+
+  function loadState(){
+    try { var raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch(e){}
+    return { doneEx:{}, checks:{}, streak:0, log:{}, prevLog:{}, leads:{}, history:{} };
+  }
+  var badgeTimer=null;
+  function flashSaved(){ var b=document.getElementById("savebadge"); if(!b)return; b.classList.add("show"); clearTimeout(badgeTimer); badgeTimer=setTimeout(function(){b.classList.remove("show");},900); }
+  function saveState(st){ try { localStorage.setItem(KEY, JSON.stringify(st)); flashSaved(); } catch(e){ console.error(e);} }
+
+  function App(){
+    var init = loadState();
+    var s1=useState("today"), view=s1[0], setView=s1[1];
+    var s2=useState(jsDayToKey()), activeDay=s2[0], setActiveDay=s2[1];
+    var s3=useState(init.doneEx||{}), doneEx=s3[0], setDoneEx=s3[1];
+    var s4=useState(init.checks||{}), checks=s4[0], setChecks=s4[1];
+    var s5=useState(init.streak||0), streak=s5[0], setStreak=s5[1];
+    var s6=useState(init.log||{}), log=s6[0], setLog=s6[1];
+    var s7=useState(init.prevLog||{}), prevLog=s7[0], setPrevLog=s7[1];
+    var s8=useState(init.leads||{}), leads=s8[0], setLeads=s8[1];
+    var s9=useState(init.history||{}), history=s9[0], setHistory=s9[1]; // dateKey -> {lift:bool, run:bool}
+    var s10=useState(new Date()), calMonth=s10[0], setCalMonth=s10[1];
+
+    useEffect(function(){ saveState({ doneEx:doneEx, checks:checks, streak:streak, log:log, prevLog:prevLog, leads:leads, history:history }); },
+      [doneEx, checks, streak, log, prevLog, leads, history]);
+
+    var toggleEx=useCallback(function(id){ setDoneEx(function(p){ var n=Object.assign({},p); n[id]=!p[id]; return n; }); },[]);
+    var toggleFloor=useCallback(function(id){ setChecks(function(p){ var n=Object.assign({},p); n[id]=!p[id]; return n; }); },[]);
+    function updateLift(day,exId,field,val){ setLog(function(p){ var dd=Object.assign({},p[day]||{}); var ee=Object.assign({},dd[exId]||{}); ee[field]=val; dd[exId]=ee; var n=Object.assign({},p); n[day]=dd; return n; }); }
+    function updateLead(id,val){ setLeads(function(p){ var n=Object.assign({},p); n[id]=val; return n; }); }
+    function stampHistory(kind){ var k=todayKey(); setHistory(function(p){ var n=Object.assign({},p); var e=Object.assign({lift:false,run:false}, n[k]||{}); e[kind]=true; n[k]=e; return n; }); }
+    function finishSession(day){
+      stampHistory("lift");
+      setPrevLog(function(p){ var n=Object.assign({},p); n[day]=log[day]||{}; return n; });
+      setLog(function(p){ var n=Object.assign({},p); n[day]={}; return n; });
+      setDoneEx(function(p){ var n=Object.assign({},p); (DAYS[day].items||[]).forEach(function(it){ delete n[it.id]; }); return n; });
+    }
+    function markRun(){ stampHistory("run"); toggleEx("sat_run"); }
+    function bankWeek(){
+      var fm=FLOOR.filter(function(x){return x.floor;}).every(function(x){return checks[x.id];});
+      if(!fm && !confirm("Floor not fully checked (run + kegels). Bank anyway? Only if you actually hit the floor.")) return;
+      setStreak(function(x){return x+1;}); setChecks({});
+    }
+    function resetAll(){ if(!confirm("Wipe everything including calendar history. Cannot be undone.")) return;
+      setDoneEx({}); setChecks({}); setStreak(0); setLog({}); setPrevLog({}); setLeads({}); setHistory({}); }
+
+    function exportData(){
+      var payload={ _app:"trainingConsole", _version:2, _exported:new Date().toISOString(),
+        doneEx:doneEx, checks:checks, streak:streak, log:log, prevLog:prevLog, leads:leads, history:history };
+      var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+      var url=URL.createObjectURL(blob); var a=document.createElement("a");
+      a.href=url; a.download="training-backup-"+todayKey()+".json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    }
+    function importData(file){
+      if(!file) return;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try {
+          var d=JSON.parse(fr.result);
+          if(d._app!=="trainingConsole" && !d.history && !d.log){ alert("That doesn't look like a Training Console backup file."); return; }
+          if(!confirm("Import this backup? It overwrites all current data on this device.")) return;
+          setDoneEx(d.doneEx||{}); setChecks(d.checks||{}); setStreak(d.streak||0);
+          setLog(d.log||{}); setPrevLog(d.prevLog||{}); setLeads(d.leads||{}); setHistory(d.history||{});
+          alert("Backup imported.");
+        } catch(e){ alert("Couldn't read that file. Make sure it's a backup exported from this app."); }
+      };
+      fr.readAsText(file);
+    }
+
+    var floorMet=FLOOR.filter(function(x){return x.floor;}).every(function(x){return checks[x.id];});
+    var day=DAYS[activeDay];
+    var realToday=jsDayToKey();
+
+    // daily progress: fraction of today's actionable items done
+    function dailyProgress(){
+      var dd=DAYS[realToday];
+      if(dd.items && dd.items.length){ var done=dd.items.filter(function(it){return doneEx[it.id];}).length; return {done:done,total:dd.items.length}; }
+      if(dd.run){ return {done:doneEx["sat_run"]?1:0,total:1}; }
+      // rest/swim days: floor items count as the day's progress
+      var fdone=FLOOR.filter(function(f){return checks[f.id];}).length; return {done:fdone,total:FLOOR.length};
+    }
+    var dp=dailyProgress(); var dpPct=dp.total?Math.round(dp.done/dp.total*100):0;
+
+    // weekly progress: distinct trained days this week from history
+    function weeklyTrained(){
+      var wid=weekId(); var c=0;
+      Object.keys(history).forEach(function(k){ if(weekId(k)===wid){ var e=history[k]; if(e&&(e.lift||e.run)) c++; } });
+      return c;
+    }
+    var wt=weeklyTrained(); var wPct=Math.min(100, Math.round(wt/WEEK_TARGET*100));
+
+    function renderExercise(it,idx,items){
+      var cur=(log[activeDay]||{})[it.id]||{}; var prev=(prevLog[activeDay]||{})[it.id]||{};
+      var beat=(parseFloat(cur.w)>parseFloat(prev.w))||(parseFloat(cur.w)===parseFloat(prev.w)&&parseFloat(cur.r)>parseFloat(prev.r));
+      var prevItem=items[idx-1]; var ssStart=it.ss&&(!prevItem||prevItem.ss!==it.ss);
+      var kids=[];
+      if(ssStart) kids.push(h("div",{key:"ss",className:"ss-label"},"SUPERSET // back to back, rest after the pair"));
+      var detailKids=[h("span",{key:"cue",className:"cue"},it.cue)];
+      if(it.rest&&it.rest!=="SS") detailKids.push(h("span",{key:"rs"}," rest ",h("span",{className:"rest"},it.rest)));
+      if(it.log){ detailKids.push(h("div",{key:"lg",className:"logline",onClick:function(ev){ev.stopPropagation();}},
+        h("label",null,"kg"),
+        h("input",{className:"lf",inputMode:"decimal",value:cur.w||"",placeholder:"-",onChange:function(ev){updateLift(activeDay,it.id,"w",ev.target.value);}}),
+        h("label",null,"reps"),
+        h("input",{className:"lf",inputMode:"numeric",value:cur.r||"",placeholder:"-",onChange:function(ev){updateLift(activeDay,it.id,"r",ev.target.value);}}),
+        h("span",{className:"prevchip"+(beat?" beat":"")},"last: "+(prev.w?(prev.w+"x"+(prev.r||"?")):"\u2014"))
+      )); }
+      kids.push(h("div",{key:"row",className:"ex-row"+(doneEx[it.id]?" done":"")+(it.ss?" ss-band":"")},
+        h("div",{className:"ex-top",onClick:function(){toggleEx(it.id);}},
+          h("div",{className:"ex-box"},doneEx[it.id]?"\u2713":""),
+          h("span",{className:"ex-name"},it.name),
+          h("span",{className:"ex-scheme"},it.scheme)
+        ),
+        h("div",{className:"ex-detail"},detailKids)
+      ));
+      return h(React.Fragment,{key:it.id},kids);
+    }
+
+    var header=h("header",{className:"top"},
+      h("div",{className:"eyebrow"},"StarGazer // training console"),
+      h("h1",null,"Training Console"),
+      h("div",{className:"sub"},"Run the session, log the numbers, keep the chain alive."),
+      h("div",{className:"streakbar"},
+        h("div",{className:"stat"},h("div",{className:"label"},"Floor streak"),h("div",{className:"val cyan"},streak,h("span",{style:{fontSize:"12px",color:"var(--dim)"}}," wks"))),
+        h("div",{className:"stat"},h("div",{className:"label"},"This week"),h("div",{className:"val purple"},wt,h("span",{style:{fontSize:"12px",color:"var(--dim)"}},"/"+WEEK_TARGET))),
+        h("div",{className:"stat"},h("div",{className:"label"},"Floor"),h("div",{className:"val "+(floorMet?"good":"warn")},floorMet?"MET":"OPEN"))
+      ),
+      h("div",{className:"pbar-wrap"},
+        h("div",{className:"pbar-row"},h("span",{className:"pl"},"Today"),h("span",{className:"pv"},dp.done+" / "+dp.total)),
+        h("div",{className:"pbar daily"},h("span",{style:{width:dpPct+"%"}})),
+        h("div",{className:"pbar-row"},h("span",{className:"pl"},"Week"),h("span",{className:"pv"},wt+" / "+WEEK_TARGET+" days")),
+        h("div",{className:"pbar weekly"},h("span",{style:{width:wPct+"%"}}))
+      )
+    );
+
+    var tabs=h("div",{className:"tabs"},
+      h("div",{className:"tab"+(view==="today"?" active":""),onClick:function(){setView("today");}},"TODAY'S SESSION"),
+      h("div",{className:"tab"+(view==="progress"?" active":""),onClick:function(){setView("progress");}},"PROGRESS"),
+      h("div",{className:"tab"+(view==="calendar"?" active":""),onClick:function(){setView("calendar");}},"CALENDAR"),
+      h("div",{className:"tab"+(view==="data"?" active":""),onClick:function(){setView("data");}},"DATA")
+    );
+
+    var body;
+    if(view==="today"){
+      var picker=h("div",{className:"daypicker"},DAY_ORDER.map(function(dk){
+        var t=DAYS[dk].tier;
+        return h("button",{key:dk,className:"daybtn"+(activeDay===dk?" active":"")+(dk===realToday?" today":""),onClick:function(){setActiveDay(dk);}},
+          DAYS[dk].name,h("span",{className:"tdot dot-"+(t==="core"?"core":t==="bonus"?"bonus":"rest")}));
+      }));
+      var inner;
+      if(day.run){
+        inner=h("div",{className:"runblock"},
+          h("div",{className:"big"},"One run. 30-50 min continuous."),
+          h("div",{style:{color:"var(--dim)",fontSize:"13px"}},"Easy conversational pace, you should be able to talk in full sentences. Distance doesn't matter, time on feet does. Log run HR and pace from the S3 in the Progress tab."),
+          h("div",{className:"actionbar"},h("button",{className:"btn primary",onClick:markRun},doneEx["sat_run"]?"\u2713 RUN DONE":"MARK RUN DONE"))
+        );
+      } else if(!day.items||day.items.length===0){
+        inner=h("div",{className:"runblock"},
+          h("div",{style:{color:"var(--dim)",fontSize:"13px"}},day.swim?"Optional swim or rest. Kegels only (tracked in the floor). A swim is pure bonus toward the cardio goal.":"Rest day. Kegels only (tracked in the floor)."),
+          day.swim?h("div",{className:"actionbar"},h("button",{className:"btn",onClick:function(){stampHistory("run");}},"LOG A SWIM")):null
+        );
+      } else {
+        var exNodes=day.items.map(function(it,idx){return renderExercise(it,idx,day.items);});
+        exNodes.push(h("div",{key:"act",className:"actionbar"},h("button",{className:"btn",onClick:function(){if(confirm("Finish session? Today's numbers become 'last' for next time, the checkmarks clear, and today gets stamped on the calendar.")) finishSession(activeDay);}},"FINISH + BANK SESSION")));
+        inner=exNodes;
+      }
+      body=h("div",null,picker,
+        h("section",{className:"card"},
+          h("div",{className:"dayhead"},
+            h("span",{className:"title"},day.title),
+            h("span",{className:"tierpill tier-"+day.tier},TIER_LABEL[day.tier]),
+            h("span",{className:"time"},day.time)
+          ),
+          h("div",{className:"dayguide"},day.guide),
+          inner
+        )
+      );
+    } else if(view==="calendar"){
+      var y=calMonth.getFullYear(), m=calMonth.getMonth();
+      var first=new Date(y,m,1); var startPad=(first.getDay()+6)%7; // monday start
+      var daysIn=new Date(y,m+1,0).getDate();
+      var monthName=calMonth.toLocaleString(undefined,{month:"long",year:"numeric"});
+      var dows=["M","T","W","T","F","S","S"];
+      var cells=[];
+      dows.forEach(function(d,ix){ cells.push(h("div",{key:"dow"+ix,className:"cal-dow"},d)); });
+      for(var p=0;p<startPad;p++){ cells.push(h("div",{key:"e"+p,className:"cal-cell empty"})); }
+      var tk=todayKey();
+      for(var dnum=1;dnum<=daysIn;dnum++){
+        var dk=y+"-"+("0"+(m+1)).slice(-2)+"-"+("0"+dnum).slice(-2);
+        var e=history[dk]; var cls="cal-cell";
+        if(e&&e.lift&&e.run) cls+=" both"; else if(e&&e.run) cls+=" run"; else if(e&&e.lift) cls+=" lift";
+        if(dk===tk) cls+=" today";
+        cells.push(h("div",{key:dk,className:cls},dnum));
+      }
+      body=h("div",null,
+        h("section",{className:"card"},
+          h("h2",null,"Streak Calendar ",h("span",{className:"tag"},"// every trained day counts")),
+          h("div",{className:"note"},"Every session you bank and every run/swim you log lights up its day. Cyan = lifted, purple = ran/swam, magenta = both. Don't break the chain."),
+          h("div",{className:"cal-head"},
+            h("div",{className:"cal-nav",onClick:function(){setCalMonth(new Date(y,m-1,1));}},"\u2039"),
+            h("div",{className:"cal-month"},monthName),
+            h("div",{className:"cal-nav",onClick:function(){setCalMonth(new Date(y,m+1,1));}},"\u203a")
+          ),
+          h("div",{className:"cal-grid"},cells),
+          h("div",{className:"cal-legend"},
+            h("span",null,h("i",{style:{background:"var(--cyan)"}}),"lifted"),
+            h("span",null,h("i",{style:{background:"var(--purple)"}}),"ran / swam"),
+            h("span",null,h("i",{style:{background:"var(--magenta)"}}),"both")
+          )
+        )
+      );
+    } else if(view==="data"){
+      var trainedDays=Object.keys(history).filter(function(k){var e=history[k];return e&&(e.lift||e.run);}).length;
+      body=h("div",null,
+        h("section",{className:"card"},
+          h("h2",null,"Backup ",h("span",{className:"tag"},"// export your data")),
+          h("div",{className:"note"},"localStorage lives in this one browser. Export a JSON file as insurance against a cleared cache or a new device. Do this every couple of weeks, or drop it on your NAS."),
+          h("div",{style:{display:"flex",gap:"16px",flexWrap:"wrap",marginBottom:"14px"}},
+            h("div",null,h("div",{style:{fontFamily:"var(--mono)",fontSize:"22px",fontWeight:800,color:"var(--cyan)"}},streak),h("div",{style:{fontFamily:"var(--mono)",fontSize:"9px",letterSpacing:"1px",color:"var(--dim)"}},"FLOOR WEEKS")),
+            h("div",null,h("div",{style:{fontFamily:"var(--mono)",fontSize:"22px",fontWeight:800,color:"var(--purple)"}},trainedDays),h("div",{style:{fontFamily:"var(--mono)",fontSize:"9px",letterSpacing:"1px",color:"var(--dim)"}},"DAYS LOGGED"))
+          ),
+          h("div",{className:"actionbar",style:{justifyContent:"flex-start"}},
+            h("button",{className:"btn primary",onClick:exportData},"EXPORT JSON")
+          )
+        ),
+        h("section",{className:"card"},
+          h("h2",null,"Restore ",h("span",{className:"tag"},"// import a backup")),
+          h("div",{className:"note"},"Load a previously exported file. This overwrites everything currently on this device, so export first if you have unsaved progress here."),
+          h("div",{className:"actionbar",style:{justifyContent:"flex-start"}},
+            h("label",{className:"btn",style:{cursor:"pointer"}},"IMPORT JSON",
+              h("input",{type:"file",accept:"application/json,.json",style:{display:"none"},onChange:function(ev){ importData(ev.target.files&&ev.target.files[0]); ev.target.value=""; }})
+            )
+          )
+        ),
+        h("section",{className:"card",style:{borderColor:"var(--magenta)"}},
+          h("h2",{style:{color:"var(--magenta)"}},"Danger Zone ",h("span",{className:"tag"},"// clear data")),
+          h("div",{className:"note"},"Wipes streak, logs, leading indicators, and the full calendar history on this device. There is no undo. Export a backup first if you might want any of it back."),
+          h("div",{className:"actionbar",style:{justifyContent:"flex-start"}},
+            h("button",{className:"reset",onClick:resetAll},"CLEAR CURRENT DATA")
+          )
+        )
+      );
+    } else {
+      var floorRows=FLOOR.map(function(fl){
+        return h("div",{key:fl.id,className:"check-row"+(checks[fl.id]?" done":""),onClick:function(){toggleFloor(fl.id);}},
+          h("div",{className:"box"},checks[fl.id]?"\u2713":""),
+          h("div",{className:"ctext"},fl.text),
+          fl.floor?h("span",{className:"floortag"},"FLOOR"):null
+        );
+      });
+      var leadCards=LEADS.map(function(l){
+        return h("div",{className:"lead",key:l.id},
+          h("div",{className:"label"},h("span",null,l.label),l.watch?h("span",{className:"watchtag"},"S3"):null),
+          h("div",{className:"ctrl"},
+            h("input",{value:leads[l.id]||"",placeholder:"-",onChange:function(ev){updateLead(l.id,ev.target.value);}}),
+            l.unit?h("span",{className:"unit"},l.unit):null
+          )
+        );
+      });
+      body=h("div",null,
+        h("section",{className:"card floor"},
+          h("h2",null,"The Floor ",h("span",{className:"tag"},"// minimum viable week")),
+          h("div",{className:"note"},"Hit these and the week counts no matter what else collapses. Run + kegels are non-negotiable; the rest is upside. Bank the week when you clear it."),
+          floorRows,
+          h("div",{className:"footer"},
+            h("span",null,"Clear the floor, then bank to grow the streak."),
+            h("button",{className:"reset",style:{borderColor:"var(--cyan)",color:"var(--cyan)"},onClick:bankWeek},"BANK WEEK +1")
+          )
+        ),
+        h("section",{className:"card"},
+          h("h2",null,"Leading Indicators ",h("span",{className:"tag"},"// fast signals")),
+          h("div",{className:"note"},"These move in weeks, long before the mirror. Pull-ups/dips climbing and resting HR dropping are proof the system works. S3-tagged fields come from your Xiaomi watch / Mi Fitness app, glance and type them in weekly."),
+          h("div",{className:"leadgrid"},leadCards)
+        ),
+        h("section",{className:"card"},
+          h("h2",null,"Progress Photo ",h("span",{className:"tag"},"// every 2 weeks only")),
+          h("div",{className:"photo-reminder"},
+            h("div",{className:"big"},"14d"),
+            h("div",null,"One photo, same spot, same morning light, fasted. ",h("strong",{style:{color:"var(--text)"}},"Do not check between.")," The 2-week gap is where change becomes visible. Week 0 vs week 8 side by side is undeniable.")
+          )
+        ),
+        h("div",{className:"footer"},
+          h("span",null,"data saved on this device \u00b7 back it up in the Data tab")
+        )
+      );
+    }
+    return h("div",null,header,tabs,body);
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+})();
+</script>
+</body>
+</html>
